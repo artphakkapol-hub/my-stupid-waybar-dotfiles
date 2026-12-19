@@ -1,0 +1,164 @@
+// คอนฟิก niri สำหรับ Gentoo OpenRC (Mod+Ctrl+Arrows = ย้ายหน้าต่าง + Scale 0.94 + Float ทุกแอป)
+
+// --- ตั้งค่าสเกลหน้าจอหลัก ---
+output "HDMI-A-1" {
+    mode "1080x1980@59.790"
+    scale 0.6
+    position x=0 y=0
+}
+
+// --- ซ่อนหน้าต่าง Important Hotkeys ตอนเปิดเครื่อง ---
+hotkey-overlay {
+    skip-at-startup
+}
+
+input {
+    keyboard {
+        xkb {
+            layout "us,th"
+            options "grp:alt_shift_toggle"
+        }
+    }
+    touchpad {
+        tap
+        natural-scroll
+    }
+}
+
+// --- Infinite Canvas + เอา Border/Focus-ring ออก + เงาแบบประหยัด GPU ---
+layout {
+    gaps 6
+    center-focused-column "on-overflow"
+    default-column-width { proportion 0.5; }
+
+    focus-ring {
+        off
+    }
+
+    border {
+        off
+    }
+
+    shadow {
+        on
+        softness 16
+        spread 2
+        offset x=0 y=4
+        color "#00000075"
+    }
+}
+
+environment {
+    QML_DISK_CACHE "0"
+    QT_QUICK_CONTROLS_STYLE "Basic"
+    DRI_PRIME "1"
+}
+
+// --- ตั้งค่าระดับความเบลอ (Blur) ให้ฟุ้งหนักขึ้นโดยไม่เพิ่มภาระ GPU ---
+blur {
+    passes 3
+    offset 8
+    noise 0.0
+    saturation 2.0
+}
+
+// --- รันอัตโนมัติตอนเปิด niri (PipeWire OpenRC + Noctalia) ---
+spawn-at-startup "gentoo-pipewire-launcher" "restart"
+spawn-at-startup "mpvpaper" "--fork" "-o" "no-audio loop hwdec=auto" "*" "/home/artt/Downloads/ina.mp4"
+spawn-at-startup "waybar"
+spawn-at-startup "mako"
+// --- ตัดแถบหัวหน้าต่าง (CSD) และใช้อนิเมชันจังหวะมาตรฐาน ---
+prefer-no-csd
+
+animations {
+}
+
+screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
+
+// --- กฎหน้าต่างรวมทุกแอป: เปิดแบบ Float ทุกครั้ง + โปร่งใส + เบลอ ---
+window-rule {
+    open-floating true
+    opacity 0.9
+    draw-border-with-background false
+    background-effect {
+        blur true
+        xray true
+    }
+}
+
+// --- กฎเบลอสำหรับ Noctalia ---
+layer-rule {
+    match namespace="noctalia.*"
+    background-effect {
+        blur true
+        xray true
+    }
+}
+
+binds {
+    // --- โปรแกรมหลักและ Noctalia ---
+    Mod+E { spawn "kitty"; }
+    Mod+Shift+E { spawn "/home/artt/.local/bin/epic-launcher.AppImage" "--ozone-platform-hint=auto"; }
+    Mod+Space { spawn "fuzzel"; }
+    Mod+B { spawn "firefox-bin"; }
+    Mod+H { spawn "kitty" "-e" "htop"; }
+
+    Mod+Shift+A { spawn "noctalia" "ipc" "call" "launcher" "toggle"; }
+    Mod+C       { spawn "noctalia" "ipc" "call" "clipboard" "toggle"; }
+    Mod+Shift+S { spawn "noctalia" "msg" "panel-toggle" "noctalia/mpvpaper:picker"; }
+
+    // --- Sup + Alt + ลูกศรขึ้น/ลง (และปุ่มแสงบนคีย์บอร์ด) = ปรับความสว่างหน้าจอทีละ 5% ---
+    Mod+Alt+Up            allow-when-locked=true { spawn "brightnessctl" "set" "5%+"; }
+    Mod+Alt+Down          allow-when-locked=true { spawn "brightnessctl" "set" "5%-"; }
+    XF86MonBrightnessUp   allow-when-locked=true { spawn "brightnessctl" "set" "5%+"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "set" "5%-"; }
+
+    // --- จัดการหน้าต่าง & สลับหน้าต่างที่เปิดไปมา ---
+    Mod+Q { close-window; }
+    Mod+R { focus-window-down-or-top; }
+    Mod+F { maximize-column; }
+    Mod+Shift+F { toggle-window-floating; }
+    Mod+Alt+F { fullscreen-window; }
+
+    // --- Sup + Ctrl + ลูกศร = ย้ายตำแหน่งแอป/หน้าต่าง ---
+    Mod+Ctrl+Left  { move-column-left; }
+    Mod+Ctrl+Right { move-column-right; }
+    Mod+Ctrl+Up    { move-window-up; }
+    Mod+Ctrl+Down  { move-window-down; }
+
+    // --- เปลี่ยนโฟกัสหน้าต่างด้วยคีย์บอร์ด ---
+    Mod+Alt+Left        { focus-column-left; }
+    Mod+Alt+Right       { focus-column-right; }
+    Mod+Ctrl+Shift+Up   { focus-window-up; }
+    Mod+Ctrl+Shift+Down { focus-window-down; }
+
+    // --- Sup + Shift + ลูกศร = ปรับขนาดหน้าต่าง ---
+    Mod+Shift+Left  { set-column-width "-10%"; }
+    Mod+Shift+Right { set-column-width "+10%"; }
+    Mod+Shift+Up    { set-window-height "-10%"; }
+    Mod+Shift+Down  { set-window-height "+10%"; }
+
+    // --- เลื่อน/ขยับบน Infinite Canvas ด้วยเมาส์ (ฟีล DriftWM) ---
+    Mod+WheelScrollRight       { focus-column-right; }
+    Mod+WheelScrollLeft        { focus-column-left; }
+    Mod+Shift+WheelScrollDown  { focus-column-right; }
+    Mod+Shift+WheelScrollUp    { focus-column-left; }
+
+    // --- Sup + Ctrl + Mouse = ขยับ/สลับ Workspace ---
+    Mod+Ctrl+WheelScrollDown { focus-workspace-down; }
+    Mod+Ctrl+WheelScrollUp   { focus-workspace-up; }
+    Mod+Ctrl+Page_Down       { focus-workspace-down; }
+    Mod+Ctrl+Page_Up         { focus-workspace-up; }
+
+    // --- ระบบ ---
+    Print { screenshot; }
+    Mod+Alt+Q { quit; }
+}
+
+// เปิด Blur ให้พื้นหลังของ Waybar (รองรับบน niri เวอร์ชันที่รองรับ layer-rule blur)
+layer-rule {
+    match namespace="^waybar$"
+    background-effect {
+        blur true
+    }
+}
